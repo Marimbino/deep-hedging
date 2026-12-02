@@ -1,6 +1,8 @@
 # Deep Hedging: Neural Networks vs. Black–Scholes
 
-**Can a neural network learn to hedge an option better than the Greeks?** This project trains three architectures (MLP, GRU, LSTM) to hedge a 30-day at-the-money call directly from data — minimizing a risk measure of terminal P&L rather than differentiating a pricing formula — and benchmarks them out-of-sample against Black–Scholes, Leland's transaction-cost correction, a naive intrinsic-value hedge, and a logistic-regression control.
+In this project we tried to answer a simple question: can a neural network learn to hedge an option better than the classical Greeks? We sell a 30-day at-the-money European call and train three different networks (MLP, GRU and LSTM) to hedge it directly from historical data. The networks don't compute the delta from a pricing formula. Each day they decide how much of the underlying to hold, and they are trained to minimize a risk measure of the terminal P&L (the entropic risk). We then compare them out of sample with Black–Scholes, Black–Scholes with the Leland transaction-cost correction, a naive hedger based on the intrinsic value, and a logistic regression.
+
+With transaction costs included, all three neural networks get a lower entropic loss than Black–Scholes on the test set, and the bootstrap confidence intervals support the result. Looking at how the models trade, the improvement does not come from predicting the direction of the price. It comes from the networks learning when a rebalancing is not worth paying the fee.
 
 Under realistic transaction costs, all three learned hedgers **beat Black–Scholes on risk-adjusted P&L, out of sample, with the gap confirmed by bootstrapped confidence intervals** — and they do it by learning *when trading isn't worth the fee*, not by predicting price direction.
 
@@ -31,11 +33,11 @@ Under realistic transaction costs, all three learned hedgers **beat Black–Scho
 
 ## Highlights
 
-- **Beats the textbook model, honestly.** Out-of-sample entropic loss: **MLP 0.0258** vs. **Black–Scholes 0.0287** (lower is better), with all three neural hedgers strictly dominating both Black–Scholes and its Leland transaction-cost correction.
-- **Statistically validated, not just a lucky seed.** Test windows overlap (29/30 days shared between consecutive samples), so a naive confidence interval would understate the uncertainty. We block-bootstrap on 320 strictly disjoint windows and report honest 90% CIs — the deep hedgers' intervals sit clearly below the classical baselines'.
-- **The network learns to trade less when trading is expensive** — without being told to. As transaction costs rise from 0 to 50 bps, MLP/GRU/LSTM turnover drops by up to ~75%, while Black–Scholes keeps rebalancing at a fixed rate because its formula has no notion of cost.
-- **A linear control isolates where the edge comes from.** A logistic-regression hedger sees the exact same inputs and objective as the MLP but with one linear layer instead of two ReLU layers — it beats the classical models but trails the deep ones, showing the gap isn't just "any learned model beats a formula."
-- **No shortcuts on methodology.** Strict time-ordered train (2006–2019) / validation (2020–2021) / test (2022–2025) split; all hyperparameters (width, learning rate, epochs) selected on the validation set via grid search with early stopping, never on the test set.
+- **Better than Black–Scholes out of sample.** On the test set the MLP reaches an entropic loss of 0.0258, compared to 0.0287 for Black–Scholes (lower is better). MLP, GRU and LSTM all do better than both Black–Scholes and its Leland version.
+- **Statistical check with bootstrap.** Two consecutive test windows share 29 of their 30 days, so they are not independent and a standard confidence interval would be too narrow. For this reason we ran a block bootstrap on 320 non-overlapping windows and computed 90% confidence intervals. The neural networks have a lower mean loss, and their intervals are shifted below the ones of Black–Scholes and Leland, even if they overlap a little.
+- **The networks trade less when fees are high.** We never tell the networks to reduce trading, but when the transaction cost goes from 0 to 50 bps the turnover of MLP, GRU and LSTM drops (by up to about 75% for the LSTM). Black–Scholes keeps the same turnover (around 2.0) because the formula doesn't take costs into account.
+- **Logistic regression as a control model.** The logistic regression has the same inputs and the same loss as the MLP. The only difference is that it uses a single linear layer instead of two hidden ReLU layers. It does better than the classical models but worse than the neural networks, so the improvement isn't only because the model is learned from data instead of coming from a formula.
+- **Methodology.** The data is split in time order: training 2006–2019, validation 2020–2021 and test 2022–2025. Width, learning rate and number of epochs are chosen with a grid search on the validation set, with early stopping. The test set is only used for the final evaluation.
 
 ## Problem Setup
 
